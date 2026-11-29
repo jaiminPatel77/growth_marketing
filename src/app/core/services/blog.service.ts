@@ -11,6 +11,7 @@ import { INTEGRATION_CONFIG } from '../config/integration.config';
 import { AppsScriptBridgeService, BridgeError } from './apps-script-bridge.service';
 import { mapSheetRecordToBlogPost } from '../utils/blog-content.utils';
 import { BLOG_POSTS } from '../../features/blog/data/blog-data';
+import { PUBLISHED_BLOGS_SNAPSHOT } from '../data/published-blogs.snapshot';
 
 /**
  * Interface for blog data source adapter.
@@ -102,6 +103,16 @@ export class BlogService {
       return this.loadFromCustomAdapter(this.customAdapter);
     }
 
+    if (!forceRefresh && this.isPrerenderMode() && PUBLISHED_BLOGS_SNAPSHOT.length > 0) {
+      const snapshotPosts = this.mapAndSortRecords(PUBLISHED_BLOGS_SNAPSHOT);
+      this._posts.set(snapshotPosts);
+      this._dataSource.set('sheets');
+      this._loadState.set('loaded');
+      this._errorMessage.set(null);
+      this._lastFetchedAt.set(now);
+      return snapshotPosts;
+    }
+
     if (!forceRefresh && this.bridge.isConfigured()) {
       const cached = this.readSessionCache(ttlMs);
       if (cached) {
@@ -122,6 +133,16 @@ export class BlogService {
         this._errorMessage.set(null);
         this._lastFetchedAt.set(now);
         return BLOG_POSTS;
+      }
+
+      if (PUBLISHED_BLOGS_SNAPSHOT.length > 0) {
+        const snapshotPosts = this.mapAndSortRecords(PUBLISHED_BLOGS_SNAPSHOT);
+        this._posts.set(snapshotPosts);
+        this._dataSource.set('sheets');
+        this._loadState.set('loaded');
+        this._errorMessage.set(null);
+        this._lastFetchedAt.set(now);
+        return snapshotPosts;
       }
 
       this._posts.set([]);
@@ -244,34 +265,83 @@ export class BlogService {
   }
 
   private async fetchFromAppsScript(): Promise<BlogPost[]> {
-    const response = await this.bridge.invoke<AppsScriptBlogsResponse>('getPublishedBlogs');
-    if (!response || response.ok !== true || !Array.isArray(response.posts)) {
-      throw new BridgeError(
-        response?.code || 'INVALID_RESPONSE',
-        response?.error || 'Could not load articles from Google Sheets.'
-      );
+    try {
+      const response = await this.bridge.invoke<AppsScriptBlogsResponse>('getPublishedBlogs');
+      if (!response || response.ok !== true || !Array.isArray(response.posts)) {
+        throw new BridgeError(
+          response?.code || 'INVALID_RESPONSE',
+          response?.error || 'Could not load articles from Google Sheets.'
+        );
+      }
+
+      return this.mapAndSortRecords(response.posts);
+    } catch (err) {
+      // On Vercel preview URLs (not in Bridge.html ALLOWED_ORIGINS), fall back cleanly to read-only seo-feed
+      if (this.isPreviewHost() && this.config.appsScriptDeploymentUrl) {
+        const previewPosts = await this.fetchReadOnlySeoFeed(this.config.appsScriptDeploymentUrl);
+        if (previewPosts) {
+          return previewPosts;
+        }
+      }
+      throw err;
+    }
+  }
+
+  private isPreviewHost(): boolean {
+    return (
+      this.isBrowser &&
+      typeof window !== 'undefined' &&
+      /\.vercel\.app$/i.test(window.location.hostname)
+    );
+  }
+
+  private async fetchReadOnlySeoFeed(deploymentUrl: string): Promise<BlogPost[] | null> {
+    try {
+      const url = new URL(deploymentUrl);
+      url.searchParams.set('mode', 'seo-feed');
+      const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+      if (!res.ok) {
+        return null;
+      }
+      const data = (await res.json()) as AppsScriptBlogsResponse;
+      if (!data || data.ok !== true || !Array.isArray(data.posts)) {
+        return null;
+      }
+      return this.mapAndSortRecords(data.posts);
+    } catch {
+      return null;
+    }
+  }
+
+  private mapAndSortRecords(records: RawSheetBlogRecord[]): BlogPost[] {
+    const mapped: BlogPost[] = [];
+      records.forEach((raw, idx) => {
+        const post = mapSheetRecordToBlogPost(raw, idx);
+        if (post) {
+          mapped.push(post);
+        }
+      });
+
+      // Sort featured first, then newest PublishedAt descending when parseable
+      return mapped.sort((a, b) => {
+        if (a.featured !== b.featured) {
+          return a.featured ? -1 : 1;
+        }
+        const timeA = a.publishedAt ? Date.parse(a.publishedAt) : Number.NaN;
+        const timeB = b.publishedAt ? Date.parse(b.publishedAt) : Number.NaN;
+        if (!Number.isNaN(timeA) && !Number.isNaN(timeB)) {
+          return timeB - timeA;
+        }
+        return 0;
+      });
     }
 
-    const mapped: BlogPost[] = [];
-    response.posts.forEach((raw, idx) => {
-      const post = mapSheetRecordToBlogPost(raw, idx);
-      if (post) {
-        mapped.push(post);
-      }
-    });
-
-    // Sort featured first, then newest PublishedAt descending when parseable
-    return mapped.sort((a, b) => {
-      if (a.featured !== b.featured) {
-        return a.featured ? -1 : 1;
-      }
-      const timeA = a.publishedAt ? Date.parse(a.publishedAt) : Number.NaN;
-      const timeB = b.publishedAt ? Date.parse(b.publishedAt) : Number.NaN;
-      if (!Number.isNaN(timeA) && !Number.isNaN(timeB)) {
-        return timeB - timeA;
-      }
-      return 0;
-    });
+  private isPrerenderMode(): boolean {
+      return(
+        this.isBrowser &&
+          typeof window !== 'undefined' &&
+          (window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'] === true
+    );
   }
 
   private async loadFromCustomAdapter(adapter: BlogDataSourceAdapter): Promise<BlogPost[]> {

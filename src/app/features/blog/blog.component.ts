@@ -85,10 +85,14 @@ export class BlogComponent implements OnInit {
         if (matched) {
           this.slugNotFound.set(false);
           this.selectedArticle.set(matched);
-          this.seoService.setPageMeta(
-            `${matched.title} | Growth Marketing Agency`,
-            matched.seoDescription || matched.excerpt
-          );
+          this.seoService.setPageMeta({
+            title: `${matched.title} | Growth Marketing Agency`,
+            description: matched.seoDescription || matched.excerpt,
+            path: `/blog/${matched.slug}`,
+            type: 'article',
+            imageUrl: matched.imageUrl
+          });
+          this.seoService.setBlogPostingSchema(matched);
         } else {
           this.selectedArticle.set(null);
           this.slugNotFound.set(true);
@@ -98,10 +102,12 @@ export class BlogComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.seoService.setPageMeta(
-      'Blog | Growth Marketing Agency',
-      'Marketing insights, social media tips, and creative ideas from Growth Marketing Agency.'
-    );
+    this.seoService.setPageMeta({
+      title: 'Marketing Blog & Growth Insights | Growth Marketing Agency',
+      description:
+        'Practical insights on digital marketing, Meta Ads, social media planning, short-form video, creative design, and business websites.',
+      path: '/blog'
+    });
 
     this.route.paramMap
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -138,10 +144,14 @@ export class BlogComponent implements OnInit {
   openArticle(post: BlogPost): void {
     this.slugNotFound.set(false);
     this.selectedArticle.set(post);
-    this.seoService.setPageMeta(
-      `${post.title} | Growth Marketing Agency`,
-      post.seoDescription || post.excerpt
-    );
+    this.seoService.setPageMeta({
+      title: `${post.title} | Growth Marketing Agency`,
+      description: post.seoDescription || post.excerpt,
+      path: `/blog/${post.slug}`,
+      type: 'article',
+      imageUrl: post.imageUrl
+    });
+    this.seoService.setBlogPostingSchema(post);
     if (this.routeSlug() !== post.slug) {
       void this.router.navigate(['/blog', post.slug]).catch(() => {
         // Ignore if test router has no /blog/:slug route configured
@@ -152,10 +162,12 @@ export class BlogComponent implements OnInit {
   closeArticle(): void {
     this.selectedArticle.set(null);
     this.slugNotFound.set(false);
-    this.seoService.setPageMeta(
-      'Blog | Growth Marketing Agency',
-      'Marketing insights, social media tips, and creative ideas from Growth Marketing Agency.'
-    );
+    this.seoService.setPageMeta({
+      title: 'Marketing Blog & Growth Insights | Growth Marketing Agency',
+      description:
+        'Practical insights on digital marketing, Meta Ads, social media planning, short-form video, creative design, and business websites.',
+      path: '/blog'
+    });
     if (this.routeSlug() || this.slug()) {
       void this.router.navigate(['/blog']).catch(() => {
         // Ignore if test router has no /blog route configured

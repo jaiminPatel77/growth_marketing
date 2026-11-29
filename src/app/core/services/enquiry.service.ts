@@ -99,6 +99,15 @@ export class EnquiryService {
       };
     }
 
+    if (this.isPreviewHost()) {
+      return {
+        ok: false,
+        code: 'PREVIEW_SAFEGUARD',
+        message:
+          'Preview deployment safeguard: enquiry writes to the live Google Sheet are disabled on *.vercel.app preview URLs to protect production lead data.'
+      };
+    }
+
     this.isRequestInFlight = true;
     const requestId = this.bridge.createRequestId('enq');
 
@@ -154,6 +163,14 @@ export class EnquiryService {
     } finally {
       this.isRequestInFlight = false;
     }
+  }
+
+  private isPreviewHost(): boolean {
+    return (
+      this.isBrowser &&
+      typeof window !== 'undefined' &&
+      /\.vercel\.app$/i.test(window.location.hostname)
+    );
   }
 }
 

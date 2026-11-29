@@ -76,6 +76,12 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
+    if (this.shouldBypassForCrawlerOrPrerender()) {
+      this.welcomeIntroService.markPlayed();
+      this.isActive.set(false);
+      return;
+    }
+
     // Only run on fresh page load if not yet completed during this session
     if (!this.welcomeIntroService.hasPlayed()) {
       this.isActive.set(true);
@@ -254,6 +260,18 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
       clearTimeout(this.fadeTimeoutId);
       this.fadeTimeoutId = null;
     }
+  }
+
+  private shouldBypassForCrawlerOrPrerender(): boolean {
+    if (typeof window !== 'undefined' && (window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'] === true) {
+      return true;
+    }
+    if (typeof navigator !== 'undefined' && typeof navigator.userAgent === 'string') {
+      return /googlebot|adsbot-google|mediapartners-google|google-inspectiontool|bingbot|slurp|duckduckbot|baiduspider|yandexbot|applebot|facebookexternalhit|linkedinbot|twitterbot|whatsapp|chrome-lighthouse|pagespeed/i.test(
+        navigator.userAgent
+      );
+    }
+    return false;
   }
 
   ngOnDestroy(): void {

@@ -4,7 +4,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./features/home/home.component').then(m => m.HomeComponent),
-    title: 'Home | Growth Marketing Agency'
+    title: 'Growth Marketing Agency | Digital Marketing, Meta Ads & Website Development'
   },
   {
     path: 'about',
@@ -14,17 +14,17 @@ export const routes: Routes = [
   {
     path: 'services',
     loadComponent: () => import('./features/services/services.component').then(m => m.ServicesComponent),
-    title: 'Services | Growth Marketing Agency'
+    title: 'Digital Marketing & Website Services | Growth Marketing Agency'
   },
   {
     path: 'blog',
     loadComponent: () => import('./features/blog/blog.component').then(m => m.BlogComponent),
-    title: 'Blog | Growth Marketing Agency'
+    title: 'Marketing Blog & Growth Insights | Growth Marketing Agency'
   },
   {
     path: 'blog/:slug',
-    loadComponent: () => import('./features/blog/blog.component').then(m => m.BlogComponent),
-    title: 'Blog | Growth Marketing Agency'
+    loadComponent: () => import('./features/blog/blog-article.component').then(m => m.BlogArticleComponent),
+    title: 'Article | Growth Marketing Agency'
   },
   {
     path: '**',

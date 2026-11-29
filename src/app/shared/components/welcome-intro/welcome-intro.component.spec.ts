@@ -105,4 +105,16 @@ describe('WelcomeIntroComponent', () => {
     expect(comp.audioButtonLabel()).toBe('Unmute');
     expect(comp.isMuted()).toBe(true);
   });
+
+  it('should bypass welcome overlay during static prerendering', () => {
+    (window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'] = true;
+    try {
+      fixture = TestBed.createComponent(WelcomeIntroComponent);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isActive()).toBe(false);
+      expect(introService.hasPlayed()).toBe(true);
+    } finally {
+      delete (window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'];
+    }
+  });
 });

@@ -28,7 +28,7 @@ var CONFIG = {
   DEFAULT_ALLOWED_ORIGINS: [
     'https://growthmarketingservice.com',
     'https://www.growthmarketingservice.com',
-    'http://localhost:4200'
+    'http://localhost:4200',
   ],
   ALLOWED_SERVICES: [
     'Social Media Marketing',
@@ -36,7 +36,7 @@ var CONFIG = {
     'Video & Reels Production',
     'Creative Design',
     'Company Website Development',
-    'Not sure yet'
+    'Not sure yet',
   ],
   ENQUIRIES_HEADERS: [
     'EnquiryID',
@@ -48,7 +48,7 @@ var CONFIG = {
     'Service',
     'Message',
     'SourcePage',
-    'Status'
+    'Status',
   ],
   BLOGS_HEADERS: [
     'ID',
@@ -63,7 +63,7 @@ var CONFIG = {
     'PublishedAt',
     'Status',
     'Featured',
-    'SEODescription'
+    'SEODescription',
   ],
   LIMITS: {
     NAME_MIN: 2,
@@ -77,17 +77,27 @@ var CONFIG = {
     MAX_PER_PHONE_WINDOW: 3,
     PHONE_COOLDOWN_SEC: 45,
     GLOBAL_BURST_WINDOW_SEC: 60,
-    MAX_GLOBAL_PER_MIN: 60
-  }
+    MAX_GLOBAL_PER_MIN: 60,
+  },
 };
 
 /**
  * Web App HTTP GET entrypoint.
- * Renders Bridge.html ONLY when both `origin` (in allowlist) and `bridgeToken` are valid.
- * Direct browser visits or unauthorized origins receive a minimal status page without X-Frame allowall.
+ * - `?mode=seo-feed` returns read-only JSON of Published blog posts for build-time
+ *   sitemap generation & static prerendering (never returns Drafts or Enquiries).
+ * - Otherwise renders Bridge.html ONLY when both `origin` (in allowlist) and `bridgeToken` are valid.
+ * - Direct browser visits or unauthorized origins receive a minimal status page without X-Frame allowall.
  */
 function doGet(e) {
-  var params = (e && e.parameter) ? e.parameter : {};
+  var params = e && e.parameter ? e.parameter : {};
+
+  if (String(params.mode || '').trim() === 'seo-feed') {
+    var feedPayload = getPublishedBlogs();
+    return ContentService.createTextOutput(JSON.stringify(feedPayload)).setMimeType(
+      ContentService.MimeType.JSON,
+    );
+  }
+
   var rawOrigin = String(params.origin || '').trim();
   var bridgeToken = String(params.bridgeToken || '').trim();
 
@@ -97,10 +107,10 @@ function doGet(e) {
   if (!matchedOrigin || !validToken) {
     return HtmlService.createHtmlOutput(
       '<!doctype html><html><head><meta charset="utf-8"><title>GMS Backend</title></head>' +
-      '<body style="font-family:Arial,sans-serif;padding:24px;color:#062e3b;">' +
-      '<h2>GMS Website Backend</h2>' +
-      '<p>This service is active. Bridge embedding is restricted to authorized website origins.</p>' +
-      '</body></html>'
+        '<body style="font-family:Arial,sans-serif;padding:24px;color:#062e3b;">' +
+        '<h2>GMS Website Backend</h2>' +
+        '<p>This service is active. Bridge embedding is restricted to authorized website origins.</p>' +
+        '</body></html>',
     ).setTitle('GMS Website Backend');
   }
 
@@ -149,7 +159,7 @@ function submitWebsiteEnquiry(payload) {
           duplicate: true,
           enquiryId: parsedCache.enquiryId,
           submittedAt: parsedCache.submittedAt,
-          message: 'Your enquiry has already been recorded.'
+          message: 'Your enquiry has already been recorded.',
         };
       } catch (ignoreCacheErr) {
         return errorResult_('DUPLICATE_REQUEST', 'This enquiry was already submitted.');
@@ -192,7 +202,10 @@ function submitWebsiteEnquiry(payload) {
     var lock = LockService.getScriptLock();
     var lockAcquired = lock.tryLock(15000);
     if (!lockAcquired) {
-      return errorResult_('SERVER_BUSY', 'The server is busy right now. Please try again in a few seconds.');
+      return errorResult_(
+        'SERVER_BUSY',
+        'The server is busy right now. Please try again in a few seconds.',
+      );
     }
 
     try {
@@ -205,11 +218,14 @@ function submitWebsiteEnquiry(payload) {
           duplicate: true,
           enquiryId: raceParsed.enquiryId,
           submittedAt: raceParsed.submittedAt,
-          message: 'Your enquiry has already been recorded.'
+          message: 'Your enquiry has already been recorded.',
         };
       }
 
-      var spreadsheetId = getConfigValue_('ENQUIRIES_SPREADSHEET_ID', CONFIG.ENQUIRIES_SPREADSHEET_ID);
+      var spreadsheetId = getConfigValue_(
+        'ENQUIRIES_SPREADSHEET_ID',
+        CONFIG.ENQUIRIES_SPREADSHEET_ID,
+      );
       var tabName = getConfigValue_('ENQUIRIES_TAB_NAME', CONFIG.ENQUIRIES_TAB_NAME);
       var ss = SpreadsheetApp.openById(spreadsheetId);
       var sheet = ss.getSheetByName(tabName);
@@ -225,16 +241,16 @@ function submitWebsiteEnquiry(payload) {
       var submittedAt = Utilities.formatDate(now, CONFIG.TIMEZONE, 'yyyy-MM-dd HH:mm:ss') + ' IST';
 
       var rowRecord = {
-        'enquiryid': enquiryId,
-        'submittedat': submittedAt,
-        'name': escapeSpreadsheetFormula_(name),
-        'phone': escapeSpreadsheetFormula_(phoneResult.formatted),
-        'email': escapeSpreadsheetFormula_(email),
-        'business': escapeSpreadsheetFormula_(business),
-        'service': escapeSpreadsheetFormula_(service),
-        'message': escapeSpreadsheetFormula_(message),
-        'sourcepage': escapeSpreadsheetFormula_(sourcePage),
-        'status': 'New'
+        enquiryid: enquiryId,
+        submittedat: submittedAt,
+        name: escapeSpreadsheetFormula_(name),
+        phone: escapeSpreadsheetFormula_(phoneResult.formatted),
+        email: escapeSpreadsheetFormula_(email),
+        business: escapeSpreadsheetFormula_(business),
+        service: escapeSpreadsheetFormula_(service),
+        message: escapeSpreadsheetFormula_(message),
+        sourcepage: escapeSpreadsheetFormula_(sourcePage),
+        status: 'New',
       };
 
       var totalColumns = Math.max(sheet.getLastColumn(), CONFIG.ENQUIRIES_HEADERS.length);
@@ -261,14 +277,14 @@ function submitWebsiteEnquiry(payload) {
       cache.put(
         'gms_req_' + requestId,
         JSON.stringify({ enquiryId: enquiryId, submittedAt: submittedAt }),
-        600
+        600,
       );
 
       return {
         ok: true,
         enquiryId: enquiryId,
         submittedAt: submittedAt,
-        message: 'Thank you! Your enquiry has been saved.'
+        message: 'Thank you! Your enquiry has been saved.',
       };
     } finally {
       lock.releaseLock();
@@ -277,7 +293,7 @@ function submitWebsiteEnquiry(payload) {
     console.error('submitWebsiteEnquiry error:', err);
     return errorResult_(
       'WRITE_FAILED',
-      'Unable to save your enquiry right now. Please try again shortly.'
+      'Unable to save your enquiry right now. Please try again shortly.',
     );
   }
 }
@@ -307,7 +323,7 @@ function getPublishedBlogs() {
       return {
         ok: true,
         posts: [],
-        fetchedAt: fetchedAt
+        fetchedAt: fetchedAt,
       };
     }
 
@@ -318,14 +334,16 @@ function getPublishedBlogs() {
     if (typeof headerMap['title'] !== 'number' || typeof headerMap['status'] !== 'number') {
       return errorResult_(
         'INVALID_SCHEMA',
-        'Blogs sheet is missing required header columns (Title, Status).'
+        'Blogs sheet is missing required header columns (Title, Status).',
       );
     }
 
     var posts = [];
     for (var r = 1; r < values.length; r++) {
       var row = values[r];
-      var rawStatus = String(getCellByHeader_(row, headerMap, 'status') || '').trim().toLowerCase();
+      var rawStatus = String(getCellByHeader_(row, headerMap, 'status') || '')
+        .trim()
+        .toLowerCase();
       if (rawStatus !== 'published') {
         continue;
       }
@@ -342,13 +360,16 @@ function getPublishedBlogs() {
 
       var excerpt = String(getCellByHeader_(row, headerMap, 'excerpt') || '').trim();
       var content = String(getCellByHeader_(row, headerMap, 'content') || '').trim();
-      var category = String(getCellByHeader_(row, headerMap, 'category') || '').trim() || 'Marketing';
+      var category =
+        String(getCellByHeader_(row, headerMap, 'category') || '').trim() || 'Marketing';
       var imageUrl = sanitizePublicUrl_(getCellByHeader_(row, headerMap, 'imageurl'));
       var imageAlt = String(getCellByHeader_(row, headerMap, 'imagealt') || '').trim() || title;
-      var author = String(getCellByHeader_(row, headerMap, 'author') || '').trim() || 'Growth Marketing Team';
+      var author =
+        String(getCellByHeader_(row, headerMap, 'author') || '').trim() || 'Growth Marketing Team';
       var publishedAt = formatSheetDate_(getCellByHeader_(row, headerMap, 'publishedat'));
       var featured = parseBooleanFlag_(getCellByHeader_(row, headerMap, 'featured'));
-      var seoDescription = String(getCellByHeader_(row, headerMap, 'seodescription') || '').trim() || excerpt;
+      var seoDescription =
+        String(getCellByHeader_(row, headerMap, 'seodescription') || '').trim() || excerpt;
 
       posts.push({
         id: id,
@@ -363,21 +384,18 @@ function getPublishedBlogs() {
         publishedAt: publishedAt,
         status: 'Published',
         featured: featured,
-        seoDescription: seoDescription
+        seoDescription: seoDescription,
       });
     }
 
     return {
       ok: true,
       posts: posts,
-      fetchedAt: fetchedAt
+      fetchedAt: fetchedAt,
     };
   } catch (err) {
     console.error('getPublishedBlogs error:', err);
-    return errorResult_(
-      'READ_FAILED',
-      'Unable to load published blog articles right now.'
-    );
+    return errorResult_('READ_FAILED', 'Unable to load published blog articles right now.');
   }
 }
 
@@ -387,14 +405,20 @@ function getPublishedBlogs() {
  * Does not expose private enquiry rows.
  */
 function setupSheets() {
-  var enquiriesSs = SpreadsheetApp.openById(getConfigValue_('ENQUIRIES_SPREADSHEET_ID', CONFIG.ENQUIRIES_SPREADSHEET_ID));
-  var enquiriesSheet = enquiriesSs.getSheetByName(getConfigValue_('ENQUIRIES_TAB_NAME', CONFIG.ENQUIRIES_TAB_NAME));
+  var enquiriesSs = SpreadsheetApp.openById(
+    getConfigValue_('ENQUIRIES_SPREADSHEET_ID', CONFIG.ENQUIRIES_SPREADSHEET_ID),
+  );
+  var enquiriesSheet = enquiriesSs.getSheetByName(
+    getConfigValue_('ENQUIRIES_TAB_NAME', CONFIG.ENQUIRIES_TAB_NAME),
+  );
   if (!enquiriesSheet) {
     throw new Error('Missing tab "' + CONFIG.ENQUIRIES_TAB_NAME + '" in Enquiries spreadsheet.');
   }
   ensureHeadersAndMap_(enquiriesSheet, CONFIG.ENQUIRIES_HEADERS);
 
-  var blogsSs = SpreadsheetApp.openById(getConfigValue_('BLOGS_SPREADSHEET_ID', CONFIG.BLOGS_SPREADSHEET_ID));
+  var blogsSs = SpreadsheetApp.openById(
+    getConfigValue_('BLOGS_SPREADSHEET_ID', CONFIG.BLOGS_SPREADSHEET_ID),
+  );
   var blogsSheet = blogsSs.getSheetByName(getConfigValue_('BLOGS_TAB_NAME', CONFIG.BLOGS_TAB_NAME));
   if (!blogsSheet) {
     throw new Error('Missing tab "' + CONFIG.BLOGS_TAB_NAME + '" in Blogs spreadsheet.');
@@ -425,8 +449,12 @@ function setupSheets() {
  * Never returns private enquiry rows.
  */
 function verifySetup() {
-  var enquiriesSs = SpreadsheetApp.openById(getConfigValue_('ENQUIRIES_SPREADSHEET_ID', CONFIG.ENQUIRIES_SPREADSHEET_ID));
-  var enquiriesSheet = enquiriesSs.getSheetByName(getConfigValue_('ENQUIRIES_TAB_NAME', CONFIG.ENQUIRIES_TAB_NAME));
+  var enquiriesSs = SpreadsheetApp.openById(
+    getConfigValue_('ENQUIRIES_SPREADSHEET_ID', CONFIG.ENQUIRIES_SPREADSHEET_ID),
+  );
+  var enquiriesSheet = enquiriesSs.getSheetByName(
+    getConfigValue_('ENQUIRIES_TAB_NAME', CONFIG.ENQUIRIES_TAB_NAME),
+  );
   if (!enquiriesSheet) {
     throw new Error('Enquiries tab not found.');
   }
@@ -452,7 +480,7 @@ function verifySetup() {
     enquiriesTabReady: true,
     blogsTabReady: true,
     publishedBlogCount: blogsResult.posts.length,
-    allowedOrigins: getAllowedOrigins_()
+    allowedOrigins: getAllowedOrigins_(),
   };
   Logger.log(JSON.stringify(summary));
   return summary;
@@ -489,7 +517,9 @@ function getAllowedOrigins_() {
 }
 
 function normalizeOrigin_(origin) {
-  var value = String(origin || '').trim().replace(/\/+$/, '');
+  var value = String(origin || '')
+    .trim()
+    .replace(/\/+$/, '');
   if (!/^https?:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(value)) {
     return '';
   }
@@ -543,7 +573,10 @@ function ensureHeadersAndMap_(sheet, expectedHeaders) {
 function buildHeaderMap_(headerRow) {
   var map = {};
   for (var i = 0; i < headerRow.length; i++) {
-    var key = String(headerRow[i] || '').trim().toLowerCase().replace(/\s+/g, '');
+    var key = String(headerRow[i] || '')
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, '');
     if (key && typeof map[key] !== 'number') {
       map[key] = i;
     }
@@ -563,7 +596,10 @@ function normalizeText_(value, maxLength) {
   if (value === null || value === undefined) {
     return '';
   }
-  var text = String(value).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  var text = String(value)
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
   if (text.length > maxLength) {
     return text.slice(0, maxLength).trim();
   }
@@ -596,7 +632,9 @@ function normalizeIndianPhone_(rawPhone) {
   if (rawPhone === null || rawPhone === undefined) {
     return { ok: false, error: 'Please enter a valid 10-digit Indian mobile number.' };
   }
-  var cleaned = String(rawPhone).trim().replace(/[\s().-]+/g, '');
+  var cleaned = String(rawPhone)
+    .trim()
+    .replace(/[\s().-]+/g, '');
   if (!cleaned) {
     return { ok: false, error: 'Please enter your phone number.' };
   }
@@ -613,14 +651,14 @@ function normalizeIndianPhone_(rawPhone) {
   if (!/^[6-9]\d{9}$/.test(digits)) {
     return {
       ok: false,
-      error: 'Please enter a valid 10-digit Indian mobile number (with optional +91).'
+      error: 'Please enter a valid 10-digit Indian mobile number (with optional +91).',
     };
   }
 
   return {
     ok: true,
     digits10: digits,
-    formatted: '+91 ' + digits.slice(0, 5) + ' ' + digits.slice(5)
+    formatted: '+91 ' + digits.slice(0, 5) + ' ' + digits.slice(5),
   };
 }
 
@@ -646,7 +684,7 @@ function checkAndRecordThrottle_(cache, digits10) {
   if (globalCount >= CONFIG.LIMITS.MAX_GLOBAL_PER_MIN) {
     return {
       ok: false,
-      error: 'High traffic right now. Please try again in a minute.'
+      error: 'High traffic right now. Please try again in a minute.',
     };
   }
 
@@ -655,7 +693,7 @@ function checkAndRecordThrottle_(cache, digits10) {
   if (cache.get(cooldownKey)) {
     return {
       ok: false,
-      error: 'Please wait a moment before submitting another enquiry with this number.'
+      error: 'Please wait a moment before submitting another enquiry with this number.',
     };
   }
 
@@ -664,7 +702,7 @@ function checkAndRecordThrottle_(cache, digits10) {
   if (phoneCount >= CONFIG.LIMITS.MAX_PER_PHONE_WINDOW) {
     return {
       ok: false,
-      error: 'Too many enquiries submitted with this phone number. Please try again later.'
+      error: 'Too many enquiries submitted with this phone number. Please try again later.',
     };
   }
 
@@ -687,7 +725,7 @@ function sanitizeSlug_(raw, rowIndex) {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
-  return slug || ('article-' + rowIndex);
+  return slug || 'article-' + rowIndex;
 }
 
 function sanitizePublicUrl_(rawUrl) {
@@ -705,7 +743,10 @@ function formatSheetDate_(cellValue) {
   if (!cellValue) {
     return '';
   }
-  if (Object.prototype.toString.call(cellValue) === '[object Date]' && !isNaN(cellValue.getTime())) {
+  if (
+    Object.prototype.toString.call(cellValue) === '[object Date]' &&
+    !isNaN(cellValue.getTime())
+  ) {
     return Utilities.formatDate(cellValue, CONFIG.TIMEZONE, 'yyyy-MM-dd');
   }
   return String(cellValue).trim();
@@ -718,7 +759,9 @@ function parseBooleanFlag_(cellValue) {
   if (typeof cellValue === 'number') {
     return cellValue === 1;
   }
-  var normalized = String(cellValue || '').trim().toLowerCase();
+  var normalized = String(cellValue || '')
+    .trim()
+    .toLowerCase();
   return normalized === 'true' || normalized === 'yes' || normalized === '1';
 }
 
@@ -726,7 +769,6 @@ function errorResult_(code, message) {
   return {
     ok: false,
     code: code,
-    error: message
+    error: message,
   };
 }
-

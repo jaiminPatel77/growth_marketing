@@ -1,0 +1,178 @@
+<!-- Article Header Strip -->
+<section class="inner-hero article-hero">
+  <app-wave-canvas></app-wave-canvas>
+  <div class="container article-hero-inner">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span aria-hidden="true">/</span>
+      <a routerLink="/blog">Blog</a>
+      @if (post(); as current) {
+      <span aria-hidden="true">/</span>
+      <span>{{ current.category }}</span>
+      }
+    </nav>
+
+    @if (post(); as current) {
+    <div class="article-header-meta">
+      <span class="blog-card-category">{{ current.category }}</span>
+      @if (current.author) {
+      <span class="article-meta-item">By {{ current.author }}</span>
+      }
+      @if (formattedDate()) {
+      <span class="article-meta-item">{{ formattedDate() }}</span>
+      }
+      <span class="article-meta-item">{{ readingTimeMinutes() }} min read</span>
+    </div>
+
+    <h1>{{ current.title }}</h1>
+
+    @if (current.excerpt) {
+    <p class="article-hero-excerpt">{{ current.excerpt }}</p>
+    }
+    } @else if (loadState() === 'loading' || loadState() === 'idle') {
+    <h1>Loading article...</h1>
+    } @else if (loadState() === 'error') {
+    <h1>Could not load article</h1>
+    } @else {
+    <h1>Article not found</h1>
+    }
+  </div>
+</section>
+
+<!-- Main Article Body -->
+<section class="section article-page-section">
+  <div class="container">
+    @if (loadState() === 'loading' || loadState() === 'idle') {
+    <div class="article-card-shell article-loading-card" aria-label="Loading article content">
+      <div class="skeleton-cover"></div>
+      <div class="skeleton-line title"></div>
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line short"></div>
+    </div>
+    } @else if (loadState() === 'error') {
+    <div class="article-status-card" role="alert">
+      <h2>Unable to load this article right now</h2>
+      <p>{{ errorMessage() || 'Please check your connection and try again.' }}</p>
+      <div class="status-actions">
+        <button type="button" class="button button-primary" (click)="retryLoad()">
+          Try Again
+        </button>
+        <a routerLink="/blog" class="button button-outline">Back to Blog</a>
+      </div>
+    </div>
+    } @else if (post(); as current) {
+    <article class="article-card-shell">
+      <app-blog-cover [imageUrl]="current.imageUrl" [alt]="current.imageAlt" [title]="current.title"
+        [color]="current.color" [icon]="current.icon" variant="dialog"></app-blog-cover>
+
+      <div class="article-body">
+        @for (block of blocks(); track $index) {
+        @switch (block.type) {
+        @case ('heading') {
+        @if (block.level === 2) {
+        <h2>
+          @for (tok of block.tokens ?? []; track $index) {
+          @switch (tok.style) {
+          @case ('bold') { <strong>{{ tok.text }}</strong> }
+          @case ('italic') { <em>{{ tok.text }}</em> }
+          @case ('code') { <code>{{ tok.text }}</code> }
+          @default { {{ tok.text }} }
+          }
+          }
+        </h2>
+        } @else {
+        <h3>
+          @for (tok of block.tokens ?? []; track $index) {
+          @switch (tok.style) {
+          @case ('bold') { <strong>{{ tok.text }}</strong> }
+          @case ('italic') { <em>{{ tok.text }}</em> }
+          @case ('code') { <code>{{ tok.text }}</code> }
+          @default { {{ tok.text }} }
+          }
+          }
+        </h3>
+        }
+        }
+        @case ('list') {
+        <ul class="article-list">
+          @for (itemTokens of block.items ?? []; track $index) {
+          <li>
+            @for (tok of itemTokens; track $index) {
+            @switch (tok.style) {
+            @case ('bold') { <strong>{{ tok.text }}</strong> }
+            @case ('italic') { <em>{{ tok.text }}</em> }
+            @case ('code') { <code>{{ tok.text }}</code> }
+            @default { {{ tok.text }} }
+            }
+            }
+          </li>
+          }
+        </ul>
+        }
+        @default {
+        <p>
+          @for (tok of block.tokens ?? []; track $index) {
+          @switch (tok.style) {
+          @case ('bold') { <strong>{{ tok.text }}</strong> }
+          @case ('italic') { <em>{{ tok.text }}</em> }
+          @case ('code') { <code>{{ tok.text }}</code> }
+          @default { {{ tok.text }} }
+          }
+          }
+        </p>
+        }
+        }
+        }
+      </div>
+
+      <div class="article-nav-footer">
+        <a routerLink="/blog" class="text-link">
+          All Blog Articles
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-arrow"></use>
+          </svg>
+        </a>
+        <a routerLink="/" fragment="contact" class="button button-primary">
+          Get Free Consultation
+          <svg class="icon" aria-hidden="true">
+            <use href="#i-arrow"></use>
+          </svg>
+        </a>
+      </div>
+    </article>
+
+    @if (relatedPosts().length > 0) {
+    <section class="related-section" aria-labelledby="related-heading">
+      <h2 id="related-heading">More from <span>the Blog.</span></h2>
+      <div class="related-grid">
+        @for (rel of relatedPosts(); track rel.id) {
+        <a [routerLink]="['/blog', rel.slug]" class="blog-card" appGlassTilt
+          [attr.aria-label]="'Read article: ' + rel.title">
+          <app-blog-cover [imageUrl]="rel.imageUrl" [alt]="rel.imageAlt" [title]="rel.title" [color]="rel.color"
+            [icon]="rel.icon"></app-blog-cover>
+          <div class="blog-card-body">
+            <span class="blog-card-category">{{ rel.category }}</span>
+            <h3>{{ rel.title }}</h3>
+            <p>{{ rel.excerpt }}</p>
+            <span class="blog-read">
+              Read Article
+              <svg class="icon" aria-hidden="true">
+                <use href="#i-arrow"></use>
+              </svg>
+            </span>
+          </div>
+        </a>
+        }
+      </div>
+    </section>
+    }
+    } @else {
+    <div class="article-status-card" role="status">
+      <h2>Article not found</h2>
+      <p>The article you requested could not be found or is no longer published.</p>
+      <a routerLink="/blog" class="button button-primary">View All Articles</a>
+    </div>
+    }
+  </div>
+</section>

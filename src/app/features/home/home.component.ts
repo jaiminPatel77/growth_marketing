@@ -84,10 +84,12 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.seoService.setPageMeta(
-      'Home | Growth Marketing Agency',
-      'Digital marketing, Meta Ads, social media, reels and creative design for your growing business.'
-    );
+    this.seoService.setPageMeta({
+      title: 'Growth Marketing Agency | Digital Marketing, Meta Ads & Website Development',
+      description:
+        'Strategy-led digital marketing, Meta Ads, social media marketing, short-form reels, creative design, and company website development for growing businesses.',
+      path: '/'
+    });
 
     void this.blogService.loadPosts();
 
@@ -224,6 +226,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   private setupScrollReveal(): void {
+    if ((window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'] === true) return;
     if (!('IntersectionObserver' in window)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

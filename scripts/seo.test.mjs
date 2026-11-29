@@ -75,3 +75,47 @@ test('renderStaticHtmlFallback injects canonical, schema, H1, and full article t
   assert.ok(html.includes('BlogPosting'));
 });
 
+test('renderStaticHtmlFallback injects unique SEO tags and main H1 for /, /about, /services, /blog', () => {
+  const shell = `<!doctype html><html><head><title>Old</title><meta name="description" content="Old"><link rel="canonical" href="https://growthmarketingservice.com/"><meta property="og:type" content="website"><meta property="og:url" content="https://growthmarketingservice.com/"><meta property="og:title" content="Old"><meta property="og:description" content="Old"><meta name="twitter:title" content="Old"><meta name="twitter:description" content="Old"></head><body><app-root></app-root></body></html>`;
+  const posts = [
+    {
+      slug: 'website-2026',
+      title: 'Website Strategy 2026',
+      excerpt: 'Build customer trust online.',
+      content: 'Body copy.',
+      status: 'Published'
+    }
+  ];
+
+  const cases = [
+    {
+      route: '/',
+      canonical: 'https://growthmarketingservice.com/',
+      h1: 'Marketing that Grows Your Business.'
+    },
+    {
+      route: '/about',
+      canonical: 'https://growthmarketingservice.com/about',
+      h1: "People behind your brand's next chapter."
+    },
+    {
+      route: '/services',
+      canonical: 'https://growthmarketingservice.com/services',
+      h1: 'Creative ideas. Practical marketing.'
+    },
+    {
+      route: '/blog',
+      canonical: 'https://growthmarketingservice.com/blog',
+      h1: 'Ideas to make your brand grow.'
+    }
+  ];
+
+  for (const item of cases) {
+    const html = renderStaticHtmlFallback(shell, item.route, posts);
+    assert.ok(html.includes(`<link rel="canonical" href="${item.canonical}">`));
+    assert.ok(html.includes(`<h1>${item.h1}</h1>`));
+    assert.ok(html.includes('application/ld+json'));
+    assert.ok(html.includes('href="/blog/website-2026"') || item.route === '/about' || item.route === '/services');
+  }
+});
+

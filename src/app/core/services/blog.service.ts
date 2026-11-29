@@ -135,16 +135,6 @@ export class BlogService {
         return BLOG_POSTS;
       }
 
-      if (PUBLISHED_BLOGS_SNAPSHOT.length > 0) {
-        const snapshotPosts = this.mapAndSortRecords(PUBLISHED_BLOGS_SNAPSHOT);
-        this._posts.set(snapshotPosts);
-        this._dataSource.set('sheets');
-        this._loadState.set('loaded');
-        this._errorMessage.set(null);
-        this._lastFetchedAt.set(now);
-        return snapshotPosts;
-      }
-
       this._posts.set([]);
       this._dataSource.set('none');
       this._loadState.set('error');

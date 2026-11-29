@@ -1,12 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build:seo",
+  "buildCommand": "npx playwright install chromium --only-shell && npm run build:seo",
   "outputDirectory": "dist/growth-marketing-angular/browser",
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!robots\\.txt$|sitemap\\.xml$|assets/).*)",
       "destination": "/index.html"
     }
   ],

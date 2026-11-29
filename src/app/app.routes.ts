@@ -22,6 +22,11 @@ export const routes: Routes = [
     title: 'Blog | Growth Marketing Agency'
   },
   {
+    path: 'blog/:slug',
+    loadComponent: () => import('./features/blog/blog.component').then(m => m.BlogComponent),
+    title: 'Blog | Growth Marketing Agency'
+  },
+  {
     path: '**',
     redirectTo: ''
   }

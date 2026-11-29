@@ -1,13 +1,27 @@
 import { BlogPost } from '../../../core/models/blog.model';
 
+/**
+ * Local development preview articles.
+ * Used ONLY when `allowDevMockFallback` is true and Google Apps Script URL
+ * is not yet configured. Never displayed as live Google Sheets content.
+ */
 export const BLOG_POSTS: BlogPost[] = [
   {
     id: '5-marketing-ideas',
+    slug: '5-marketing-ideas',
     category: 'Marketing',
     color: 'orange',
     icon: 'target',
     title: '5 Practical Marketing Ideas for Growing Businesses',
     excerpt: 'Simple ways to make your marketing clearer, more consistent, and more useful to customers.',
+    content: '',
+    imageUrl: '',
+    imageAlt: '5 Practical Marketing Ideas for Growing Businesses',
+    author: 'Growth Marketing Team',
+    publishedAt: '2026-10-15',
+    status: 'Published',
+    featured: true,
+    seoDescription: 'Simple ways to make your marketing clearer, more consistent, and more useful to customers.',
     sections: [
       {
         heading: 'Know exactly who you want to reach',
@@ -33,11 +47,20 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     id: 'meta-ads-basics',
+    slug: 'meta-ads-basics',
     category: 'Marketing',
     color: 'teal',
     icon: 'chart',
     title: 'Before You Run Meta Ads: Start With These Basics',
     excerpt: 'A clear offer, the right audience, and strong creative can make an important difference.',
+    content: '',
+    imageUrl: '',
+    imageAlt: 'Before You Run Meta Ads: Start With These Basics',
+    author: 'Growth Marketing Team',
+    publishedAt: '2026-10-20',
+    status: 'Published',
+    featured: true,
+    seoDescription: 'A clear offer, the right audience, and strong creative can make an important difference.',
     sections: [
       {
         heading: 'Get clear on your objective',
@@ -59,11 +82,20 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     id: 'reels-storytelling',
+    slug: 'reels-storytelling',
     category: 'Creative',
     color: 'gold',
     icon: 'film',
     title: 'The Power of Short-Form Video for Your Brand',
     excerpt: 'Why a clear story often matters more than complicated editing.',
+    content: '',
+    imageUrl: '',
+    imageAlt: 'The Power of Short-Form Video for Your Brand',
+    author: 'Growth Marketing Team',
+    publishedAt: '2026-10-25',
+    status: 'Published',
+    featured: true,
+    seoDescription: 'Why a clear story often matters more than complicated editing.',
     sections: [
       {
         heading: 'Open with a reason to watch',
@@ -85,11 +117,20 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     id: 'social-calendar',
+    slug: 'social-calendar',
     category: 'Social Media',
     color: 'navy',
     icon: 'calendar',
     title: 'How to Build a Social Media Content Calendar',
     excerpt: 'An uncomplicated method for planning your posts and keeping your message consistent.',
+    content: '',
+    imageUrl: '',
+    imageAlt: 'How to Build a Social Media Content Calendar',
+    author: 'Growth Marketing Team',
+    publishedAt: '2026-11-01',
+    status: 'Published',
+    featured: false,
+    seoDescription: 'An uncomplicated method for planning your posts and keeping your message consistent.',
     sections: [
       {
         heading: 'Choose your content themes',
@@ -111,11 +152,20 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     id: 'better-ad-creative',
+    slug: 'better-ad-creative',
     category: 'Creative',
     color: 'coral',
     icon: 'design',
     title: 'What Makes a Strong Digital Ad Creative?',
     excerpt: 'Design principles that help your message stand out without becoming cluttered.',
+    content: '',
+    imageUrl: '',
+    imageAlt: 'What Makes a Strong Digital Ad Creative?',
+    author: 'Growth Marketing Team',
+    publishedAt: '2026-11-08',
+    status: 'Published',
+    featured: false,
+    seoDescription: 'Design principles that help your message stand out without becoming cluttered.',
     sections: [
       {
         heading: 'Lead with one message',
@@ -137,11 +187,20 @@ export const BLOG_POSTS: BlogPost[] = [
   },
   {
     id: 'local-brand-growth',
+    slug: 'local-brand-growth',
     category: 'Social Media',
     color: 'mint',
     icon: 'users',
     title: 'Small Ways Local Brands Can Build More Trust',
     excerpt: 'Useful customer-focused content ideas that help a business feel familiar and approachable.',
+    content: '',
+    imageUrl: '',
+    imageAlt: 'Small Ways Local Brands Can Build More Trust',
+    author: 'Growth Marketing Team',
+    publishedAt: '2026-11-15',
+    status: 'Published',
+    featured: false,
+    seoDescription: 'Useful customer-focused content ideas that help a business feel familiar and approachable.',
     sections: [
       {
         heading: 'Answer practical questions',
@@ -162,4 +221,3 @@ export const BLOG_POSTS: BlogPost[] = [
     ]
   }
 ];
-

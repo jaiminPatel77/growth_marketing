@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>GMS Website Bridge</title>
+  </head>
+  <body>
+    <script>
+      (function () {
+        'use strict';
+
+        var ALLOWED_ORIGIN = <?!= JSON.stringify(allowedOrigin).replace(/</g, '\\u003c') ?>;
+        var BRIDGE_TOKEN = <?!= JSON.stringify(bridgeToken).replace(/</g, '\\u003c') ?>;
+        var TARGET_WINDOW = window.top || window.parent;
+
+        var ALLOWED_ACTIONS = {
+          submitEnquiry: 'submitWebsiteEnquiry',
+          getPublishedBlogs: 'getPublishedBlogs'
+        };
+
+        function postToHost(payload) {
+          if (!TARGET_WINDOW || !ALLOWED_ORIGIN) {
+            return;
+          }
+          TARGET_WINDOW.postMessage(payload, ALLOWED_ORIGIN);
+        }
+
+        function handleIncomingMessage(event) {
+          if (event.origin !== ALLOWED_ORIGIN) {
+            return;
+          }
+          if (event.source !== TARGET_WINDOW) {
+            return;
+          }
+
+          var msg = event.data;
+          if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
+            return;
+          }
+          if (msg.type !== 'GMS_BRIDGE_REQUEST') {
+            return;
+          }
+          if (msg.bridgeToken !== BRIDGE_TOKEN) {
+            return;
+          }
+          if (typeof msg.requestId !== 'string' || !/^[a-zA-Z0-9_-]{8,64}$/.test(msg.requestId)) {
+            return;
+          }
+
+          var serverMethod = ALLOWED_ACTIONS[msg.action];
+          if (!serverMethod) {
+            postToHost({
+              type: 'GMS_BRIDGE_RESPONSE',
+              bridgeToken: BRIDGE_TOKEN,
+              requestId: msg.requestId,
+              ok: false,
+              code: 'UNSUPPORTED_ACTION',
+              error: 'Unsupported bridge operation.'
+            });
+            return;
+          }
+
+          var requestId = msg.requestId;
+          var runner = google.script.run
+            .withSuccessHandler(function (result) {
+              var safeResult = result && typeof result === 'object' ? result : { ok: false, error: 'Empty server response.' };
+              postToHost({
+                type: 'GMS_BRIDGE_RESPONSE',
+                bridgeToken: BRIDGE_TOKEN,
+                requestId: requestId,
+                ok: Boolean(safeResult.ok),
+                data: safeResult,
+                code: safeResult.code || null,
+                error: safeResult.error || null
+              });
+            })
+            .withFailureHandler(function (err) {
+              var errMsg = (err && err.message) ? String(err.message) : 'Apps Script execution failed.';
+              postToHost({
+                type: 'GMS_BRIDGE_RESPONSE',
+                bridgeToken: BRIDGE_TOKEN,
+                requestId: requestId,
+                ok: false,
+                code: 'APPS_SCRIPT_FAILURE',
+                error: errMsg
+              });
+            });
+
+          if (serverMethod === 'submitWebsiteEnquiry') {
+            var payload = (msg.payload && typeof msg.payload === 'object' && !Array.isArray(msg.payload))
+              ? msg.payload
+              : {};
+            payload.requestId = requestId;
+            runner.submitWebsiteEnquiry(payload);
+          } else if (serverMethod === 'getPublishedBlogs') {
+            runner.getPublishedBlogs();
+          }
+        }
+
+        window.addEventListener('message', handleIncomingMessage, false);
+
+        postToHost({
+          type: 'GMS_BRIDGE_READY',
+          bridgeToken: BRIDGE_TOKEN,
+          version: '1.0'
+        });
+      })();
+    </script>
+  </body>
+</html>
+

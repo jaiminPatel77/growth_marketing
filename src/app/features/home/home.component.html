@@ -203,29 +203,56 @@
     </div>
 
     <div class="blog-grid" id="home-blog-grid">
-      @for (post of featuredPosts(); track post.id) {
-        <button
-          type="button"
-          class="blog-card reveal in-view"
-          appGlassTilt
-          [attr.aria-label]="'Read article: ' + post.title"
-          (click)="openArticle(post)"
-        >
-          <div class="blog-thumb" [class]="post.color">
-            <svg class="icon" aria-hidden="true">
-              <use [attr.href]="'#i-' + post.icon"></use>
-            </svg>
+      @if (blogLoadState() === 'loading') {
+        @for (skeleton of [1, 2, 3]; track skeleton) {
+          <div class="blog-card blog-card-skeleton" aria-hidden="true">
+            <div class="blog-thumb-skeleton"></div>
+            <div class="blog-card-body">
+              <div class="skeleton-line short"></div>
+              <div class="skeleton-line title"></div>
+              <div class="skeleton-line"></div>
+            </div>
           </div>
-          <div class="blog-card-body">
-            <span class="blog-card-category">{{ post.category }}</span>
-            <h3>{{ post.title }}</h3>
-            <p>{{ post.excerpt }}</p>
-            <span class="blog-read">
-              Read Article
-              <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
-            </span>
-          </div>
-        </button>
+        }
+      } @else if (blogLoadState() === 'error') {
+        <div class="blog-state-box" role="alert">
+          <p>{{ blogErrorMessage() || 'Could not load articles right now.' }}</p>
+          <button type="button" class="button button-outline" (click)="retryLoadBlogs()">
+            Try Again
+          </button>
+        </div>
+      } @else if (featuredPosts().length === 0) {
+        <div class="blog-state-box">
+          <p>Fresh marketing articles are coming soon.</p>
+          <a routerLink="/blog" class="text-link">Visit the Blog</a>
+        </div>
+      } @else {
+        @for (post of featuredPosts(); track post.id) {
+          <button
+            type="button"
+            class="blog-card reveal in-view"
+            appGlassTilt
+            [attr.aria-label]="'Read article: ' + post.title"
+            (click)="openArticle(post)"
+          >
+            <app-blog-cover
+              [imageUrl]="post.imageUrl"
+              [alt]="post.imageAlt"
+              [title]="post.title"
+              [color]="post.color"
+              [icon]="post.icon"
+            ></app-blog-cover>
+            <div class="blog-card-body">
+              <span class="blog-card-category">{{ post.category }}</span>
+              <h3>{{ post.title }}</h3>
+              <p>{{ post.excerpt }}</p>
+              <span class="blog-read">
+                Read Article
+                <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+              </span>
+            </div>
+          </button>
+        }
       }
     </div>
   </div>
@@ -237,74 +264,170 @@
     <div class="contact-content">
       <span class="section-kicker">START A CONVERSATION</span>
       <h2 id="contact-title">Tell us about your <span>big idea.</span></h2>
-      <p>We’d love to hear what you’re building. Prepare a quick enquiry below, and we’ll help you take the next step.</p>
+      <p>We’d love to hear what you’re building. Share your details below, and our team will get in touch to help you take the next step.</p>
       <div class="contact-tip">
         <svg class="icon" aria-hidden="true"><use href="#i-spark"></use></svg>
-        <span>Contact delivery will be connected before the website goes live. For now, you can copy your enquiry.</span>
+        <span>Only your name and phone number are required. Feel free to leave optional fields blank if you’d prefer a quick call back.</span>
       </div>
     </div>
 
-    <form [formGroup]="inquiryForm" (ngSubmit)="copyEnquiry()" class="inquiry-form" id="inquiry-form">
+    <form
+      [formGroup]="inquiryForm"
+      (ngSubmit)="submitEnquiry()"
+      class="inquiry-form"
+      id="inquiry-form"
+      novalidate
+    >
+      <!-- Honeypot field for automated spam filtering -->
+      <div class="hp-field" aria-hidden="true">
+        <label for="enquiry-website">Website</label>
+        <input
+          id="enquiry-website"
+          type="text"
+          formControlName="website"
+          tabindex="-1"
+          autocomplete="off"
+        />
+      </div>
+
       <div class="form-row">
-        <label>
-          Your name
+        <label for="enquiry-name">
+          <span>Your name <span class="required-mark" aria-hidden="true">*</span></span>
           <input
+            id="enquiry-name"
+            type="text"
             formControlName="name"
             autocomplete="name"
-            placeholder="Your name"
+            placeholder="Your full name"
             maxlength="100"
             required
+            [attr.aria-invalid]="hasFieldError('name')"
+            [attr.aria-describedby]="hasFieldError('name') ? 'enquiry-name-error' : null"
           />
-          @if (inquiryForm.get('name')?.invalid && inquiryForm.get('name')?.touched) {
-            <span class="error-msg">Please enter your name.</span>
+          @if (hasFieldError('name') || (inquiryForm.get('name')?.hasError('minlength') && inquiryForm.get('name')?.touched)) {
+            <span class="error-msg" id="enquiry-name-error" role="alert">
+              {{ inquiryForm.get('name')?.hasError('minlength') ? 'Please enter at least 2 characters for your name.' : getFieldError('name') }}
+            </span>
           }
         </label>
-        <label>
-          Business name
+
+        <label for="enquiry-phone">
+          <span>Phone number <span class="required-mark" aria-hidden="true">*</span></span>
           <input
-            formControlName="business"
-            placeholder="Your business"
-            maxlength="100"
+            id="enquiry-phone"
+            type="tel"
+            inputmode="tel"
+            formControlName="phone"
+            autocomplete="tel"
+            placeholder="+91 98765 43210"
+            maxlength="20"
             required
+            [attr.aria-invalid]="hasFieldError('phone')"
+            [attr.aria-describedby]="hasFieldError('phone') ? 'enquiry-phone-error' : null"
           />
-          @if (inquiryForm.get('business')?.invalid && inquiryForm.get('business')?.touched) {
-            <span class="error-msg">Please enter your business name.</span>
+          @if (hasFieldError('phone')) {
+            <span class="error-msg" id="enquiry-phone-error" role="alert">{{ getFieldError('phone') }}</span>
           }
         </label>
       </div>
 
-      <label>
-        What are you looking for?
-        <select formControlName="service">
-          <option value="Social Media Marketing">Social Media Marketing</option>
-          <option value="Meta Ads">Meta Ads</option>
-          <option value="Video & Reels Production">Video & Reels Production</option>
-          <option value="Creative Design">Creative Design</option>
-          <option value="Company Website Development">Company Website Development</option>
-          <option value="Not sure yet">Not sure yet</option>
+      <div class="form-row">
+        <label for="enquiry-email">
+          <span>Email address <span class="optional-tag">(Optional)</span></span>
+          <input
+            id="enquiry-email"
+            type="email"
+            inputmode="email"
+            formControlName="email"
+            autocomplete="email"
+            placeholder="you@company.com"
+            maxlength="150"
+            [attr.aria-invalid]="hasFieldError('email')"
+            [attr.aria-describedby]="hasFieldError('email') ? 'enquiry-email-error' : null"
+          />
+          @if (hasFieldError('email')) {
+            <span class="error-msg" id="enquiry-email-error" role="alert">{{ getFieldError('email') }}</span>
+          }
+        </label>
+
+        <label for="enquiry-business">
+          <span>Business name <span class="optional-tag">(Optional)</span></span>
+          <input
+            id="enquiry-business"
+            type="text"
+            formControlName="business"
+            autocomplete="organization"
+            placeholder="Your business"
+            maxlength="100"
+            [attr.aria-invalid]="hasFieldError('business')"
+            [attr.aria-describedby]="hasFieldError('business') ? 'enquiry-business-error' : null"
+          />
+          @if (hasFieldError('business')) {
+            <span class="error-msg" id="enquiry-business-error" role="alert">{{ getFieldError('business') }}</span>
+          }
+        </label>
+      </div>
+
+      <label for="enquiry-service">
+        <span>What are you looking for? <span class="optional-tag">(Optional)</span></span>
+        <select id="enquiry-service" formControlName="service">
+          <option value="">Select a service</option>
+          @for (option of serviceOptions; track option) {
+            <option [value]="option">{{ option }}</option>
+          }
         </select>
       </label>
 
-      <label>
-        Tell us a little more
+      <label for="enquiry-message">
+        <span>Tell us a little more <span class="optional-tag">(Optional)</span></span>
         <textarea
+          id="enquiry-message"
           formControlName="message"
           rows="3"
           maxlength="1000"
           placeholder="A little about your goals..."
-          required
+          [attr.aria-invalid]="hasFieldError('message')"
+          [attr.aria-describedby]="hasFieldError('message') ? 'enquiry-message-error' : null"
         ></textarea>
-        @if (inquiryForm.get('message')?.invalid && inquiryForm.get('message')?.touched) {
-          <span class="error-msg">Please enter a short message about your goals.</span>
+        @if (hasFieldError('message')) {
+          <span class="error-msg" id="enquiry-message-error" role="alert">{{ getFieldError('message') }}</span>
         }
       </label>
 
-      <button type="submit" class="button button-primary button-block" [disabled]="isSubmitting()">
-        Copy My Enquiry
-        <svg class="icon" aria-hidden="true"><use href="#i-copy"></use></svg>
+      @if (submitStatus() === 'success') {
+        <div class="form-feedback form-feedback-success" role="status" aria-live="polite">
+          <svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg>
+          <div>
+            <strong>{{ submitFeedback() }}</strong>
+            @if (submittedEnquiryId()) {
+              <span class="feedback-ref">Reference ID: {{ submittedEnquiryId() }}</span>
+            }
+          </div>
+        </div>
+      }
+
+      @if (submitStatus() === 'error') {
+        <div class="form-feedback form-feedback-error" role="alert" aria-live="assertive">
+          <span>{{ submitFeedback() }}</span>
+        </div>
+      }
+
+      <button
+        type="submit"
+        class="button button-primary button-block"
+        [disabled]="isSubmitting()"
+        [attr.aria-busy]="isSubmitting()"
+      >
+        @if (isSubmitting()) {
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span>Submitting Enquiry...</span>
+        } @else {
+          <span>Submit Enquiry</span>
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+        }
       </button>
 
-      <p class="form-footnote">This demo does not send or store enquiries.</p>
+      <p class="form-footnote">Your contact details will be used only to respond to your enquiry.</p>
     </form>
   </div>
 </section>

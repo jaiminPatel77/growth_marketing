@@ -32,7 +32,7 @@
 
     <!-- Category Filters -->
     <div class="filters" id="blog-filters" aria-label="Blog categories">
-      @for (cat of categories; track cat) {
+      @for (cat of categories(); track cat) {
         <button
           type="button"
           class="filter-pill"
@@ -45,8 +45,46 @@
       }
     </div>
 
-    <!-- Blog Posts Grid -->
-    @if (filteredPosts().length > 0) {
+    @if (dataSource() === 'dev-fallback' && loadState() === 'loaded') {
+      <div class="dev-preview-banner" role="status">
+        <strong>Development Preview:</strong> Showing local sample articles because the Google Apps Script deployment URL is not configured yet.
+      </div>
+    }
+
+    @if (slugNotFound()) {
+      <div class="blog-status-card" role="status">
+        <h3>Article not found</h3>
+        <p>The article you requested could not be found or is no longer published.</p>
+        <button type="button" class="button button-primary" (click)="closeArticle()">
+          View All Articles
+        </button>
+      </div>
+    }
+
+    <!-- Loading, Error, Empty, and Blog Grid States -->
+    @if (loadState() === 'loading') {
+      <div class="blog-grid blog-full-grid" id="blog-loading" aria-label="Loading articles">
+        @for (skeleton of [1, 2, 3]; track skeleton) {
+          <div class="blog-card blog-card-skeleton" aria-hidden="true">
+            <div class="blog-thumb-skeleton"></div>
+            <div class="blog-card-body">
+              <div class="skeleton-line short"></div>
+              <div class="skeleton-line title"></div>
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line medium"></div>
+            </div>
+          </div>
+        }
+      </div>
+    } @else if (loadState() === 'error') {
+      <div class="blog-status-card blog-status-error" id="blog-error" role="alert">
+        <h3>Could not load articles</h3>
+        <p>{{ errorMessage() || 'Unable to connect to the blog sheet right now.' }}</p>
+        <button type="button" class="button button-primary" (click)="retryLoad()">
+          Try Again
+        </button>
+      </div>
+    } @else if (filteredPosts().length > 0) {
       <div class="blog-grid blog-full-grid" id="blog-grid">
         @for (post of filteredPosts(); track post.id) {
           <button
@@ -56,15 +94,39 @@
             [attr.aria-label]="'Read article: ' + post.title"
             (click)="openArticle(post)"
           >
-            <div class="blog-thumb" [class]="post.color">
-              <svg class="icon" aria-hidden="true">
-                <use [attr.href]="'#i-' + post.icon"></use>
-              </svg>
-            </div>
+            <app-blog-cover
+              [imageUrl]="post.imageUrl"
+              [alt]="post.imageAlt"
+              [title]="post.title"
+              [color]="post.color"
+              [icon]="post.icon"
+            ></app-blog-cover>
+
             <div class="blog-card-body">
-              <span class="blog-card-category">{{ post.category }}</span>
+              <div class="blog-card-badges">
+                <span class="blog-card-category">{{ post.category }}</span>
+                @if (post.featured) {
+                  <span class="blog-card-featured">Featured</span>
+                }
+              </div>
+
               <h3>{{ post.title }}</h3>
               <p>{{ post.excerpt }}</p>
+
+              @if (post.author || post.publishedAt) {
+                <div class="blog-card-meta">
+                  @if (post.author) {
+                    <span>{{ post.author }}</span>
+                  }
+                  @if (post.author && post.publishedAt) {
+                    <span aria-hidden="true">·</span>
+                  }
+                  @if (post.publishedAt) {
+                    <span>{{ formatDate(post.publishedAt) }}</span>
+                  }
+                </div>
+              }
+
               <span class="blog-read">
                 Read Article
                 <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
@@ -73,11 +135,20 @@
           </button>
         }
       </div>
+    } @else if (posts().length === 0) {
+      <div class="empty-state" id="blog-empty">
+        <p>No published articles yet. Check back soon for fresh marketing insights.</p>
+      </div>
     } @else {
-      <p class="empty-state" id="blog-empty">No articles match your search. Try another term.</p>
+      <div class="empty-state" id="blog-empty">
+        <p>No articles match your search. Try another term or category.</p>
+        @if (isSearchOrCategoryActive()) {
+          <button type="button" class="button button-outline" (click)="clearFilters()">
+            Clear Filters
+          </button>
+        }
+      </div>
     }
-
-    <p class="blog-note">These are sample articles for the initial website. Google Sheets publishing can be connected later.</p>
   </div>
 </section>
 
@@ -100,4 +171,3 @@
   [post]="selectedArticle()"
   (closeDialog)="closeArticle()"
 ></app-article-dialog>
-

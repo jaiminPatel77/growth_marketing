@@ -1,2 +1,4 @@
 User-agent: *
 Allow: /
+
+Sitemap: https://growthmarketingservice.com/sitemap.xml

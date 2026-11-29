@@ -33,10 +33,12 @@ export class AboutComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.seoService.setPageMeta(
-      'About Us | Growth Marketing Agency',
-      'Meet Growth Marketing Agency and learn how our team approaches purposeful creative marketing.'
-    );
+    this.seoService.setPageMeta({
+      title: 'About Us | Growth Marketing Agency',
+      description:
+        'Meet Growth Marketing Agency—a creative digital marketing partner helping businesses build clear brand strategy, content, and lasting customer connections.',
+      path: '/about'
+    });
 
     if (this.isBrowser) {
       this.setupScrollReveal();
@@ -44,6 +46,7 @@ export class AboutComponent implements OnInit, OnDestroy {
   }
 
   private setupScrollReveal(): void {
+    if ((window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'] === true) return;
     if (!('IntersectionObserver' in window)) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 

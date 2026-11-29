@@ -7,31 +7,124 @@
     [attr.aria-label]="post.title"
   >
     <div class="article-dialog-modal">
-      <button
-        type="button"
-        class="dialog-close"
-        aria-label="Close article"
-        (click)="closeDialog.emit()"
-      >
-        <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
-      </button>
+      <div class="article-dialog-topbar">
+        <span class="blog-card-category">{{ post.category }}</span>
+        <button
+          type="button"
+          class="dialog-close"
+          aria-label="Close article"
+          (click)="closeDialog.emit()"
+        >
+          <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+      </div>
 
       <div class="article-detail-inner">
-        <div class="blog-thumb" [class]="post.color">
-          <svg class="icon" aria-hidden="true">
-            <use [attr.href]="'#i-' + post.icon"></use>
-          </svg>
-        </div>
-        <span class="blog-card-category">{{ post.category }}</span>
-        <h2>{{ post.title }}</h2>
-        <p class="article-lead">{{ post.excerpt }}</p>
+        <app-blog-cover
+          [imageUrl]="post.imageUrl"
+          [alt]="post.imageAlt"
+          [title]="post.title"
+          [color]="post.color"
+          [icon]="post.icon"
+          variant="dialog"
+        ></app-blog-cover>
 
-        @for (section of post.sections; track section.heading) {
-          <h3>{{ section.heading }}</h3>
-          <p>{{ section.paragraph }}</p>
+        <div class="article-meta-row">
+          @if (post.author) {
+            <span class="article-meta-item">By {{ post.author }}</span>
+          }
+          @if (post.author && formattedDate) {
+            <span class="article-meta-dot" aria-hidden="true">·</span>
+          }
+          @if (formattedDate) {
+            <span class="article-meta-item">{{ formattedDate }}</span>
+          }
+          <span class="article-meta-dot" aria-hidden="true">·</span>
+          <span class="article-meta-item">{{ readingTimeMinutes }} min read</span>
+        </div>
+
+        <h2>{{ post.title }}</h2>
+
+        @if (post.excerpt) {
+          <p class="article-lead">{{ post.excerpt }}</p>
         }
+
+        <div class="article-body">
+          @for (block of blocks; track $index) {
+            @switch (block.type) {
+              @case ('heading') {
+                @if (block.level === 2) {
+                  <h2 class="article-subheading">
+                    @for (tok of block.tokens ?? []; track $index) {
+                      @switch (tok.style) {
+                        @case ('bold') { <strong>{{ tok.text }}</strong> }
+                        @case ('italic') { <em>{{ tok.text }}</em> }
+                        @case ('code') { <code>{{ tok.text }}</code> }
+                        @default { {{ tok.text }} }
+                      }
+                    }
+                  </h2>
+                } @else {
+                  <h3>
+                    @for (tok of block.tokens ?? []; track $index) {
+                      @switch (tok.style) {
+                        @case ('bold') { <strong>{{ tok.text }}</strong> }
+                        @case ('italic') { <em>{{ tok.text }}</em> }
+                        @case ('code') { <code>{{ tok.text }}</code> }
+                        @default { {{ tok.text }} }
+                      }
+                    }
+                  </h3>
+                }
+              }
+              @case ('list') {
+                <ul class="article-list">
+                  @for (itemTokens of block.items ?? []; track $index) {
+                    <li>
+                      @for (tok of itemTokens; track $index) {
+                        @switch (tok.style) {
+                          @case ('bold') { <strong>{{ tok.text }}</strong> }
+                          @case ('italic') { <em>{{ tok.text }}</em> }
+                          @case ('code') { <code>{{ tok.text }}</code> }
+                          @default { {{ tok.text }} }
+                        }
+                      }
+                    </li>
+                  }
+                </ul>
+              }
+              @default {
+                <p>
+                  @for (tok of block.tokens ?? []; track $index) {
+                    @switch (tok.style) {
+                      @case ('bold') { <strong>{{ tok.text }}</strong> }
+                      @case ('italic') { <em>{{ tok.text }}</em> }
+                      @case ('code') { <code>{{ tok.text }}</code> }
+                      @default { {{ tok.text }} }
+                    }
+                  }
+                </p>
+              }
+            }
+          }
+        </div>
+
+        <div class="article-footer-cta">
+          <div>
+            <strong>Need help putting this into action?</strong>
+            <p>Talk with our team about tailored marketing or website growth for your business.</p>
+          </div>
+          <a
+            routerLink="/"
+            fragment="contact"
+            class="button button-primary"
+            (click)="closeDialog.emit()"
+          >
+            Get Free Consultation
+            <svg class="icon" aria-hidden="true"><use href="#i-arrow"></use></svg>
+          </a>
+        </div>
       </div>
     </div>
   </div>
 }
-

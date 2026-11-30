@@ -117,4 +117,43 @@ describe('WelcomeIntroComponent', () => {
       delete (window as unknown as Record<string, unknown>)['__GMS_PRERENDER__'];
     }
   });
+
+  it('hands off seamlessly from pre-Angular boot cover without fade-in dip and cleans up cover after paint', async () => {
+    const win = window as unknown as Record<string, unknown>;
+    const releaseSpy = vi.fn(() => {
+      document.documentElement.classList.remove('gms-booting');
+    });
+    document.documentElement.classList.add('gms-booting');
+    win['__gmsReleaseBootCover'] = releaseSpy;
+
+    try {
+      fixture = TestBed.createComponent(WelcomeIntroComponent);
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.isActive()).toBe(true);
+      expect(fixture.componentInstance.handedOffFromBootCover()).toBe(true);
+      expect(fixture.nativeElement.querySelector('.loading-card.from-boot-cover')).toBeTruthy();
+
+      await new Promise(resolve => setTimeout(resolve, 60));
+      expect(releaseSpy).toHaveBeenCalledWith(true);
+    } finally {
+      document.documentElement.classList.remove('gms-booting');
+      delete win['__gmsReleaseBootCover'];
+      delete win['__gmsAppReady'];
+    }
+  });
+
+  it('does not re-activate intro if slow-network boot fallback already revealed the page', () => {
+    const win = window as unknown as Record<string, unknown>;
+    win['__gmsBootFallbackTriggered'] = true;
+    try {
+      fixture = TestBed.createComponent(WelcomeIntroComponent);
+      fixture.detectChanges();
+      expect(fixture.componentInstance.isActive()).toBe(false);
+      expect(introService.hasPlayed()).toBe(true);
+    } finally {
+      delete win['__gmsBootFallbackTriggered'];
+      delete win['__gmsAppReady'];
+    }
+  });
 });

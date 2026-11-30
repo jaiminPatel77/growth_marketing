@@ -7,7 +7,7 @@
     "build": "ng build",
     "seo:sync": "node scripts/sync-seo.mjs",
     "seo:prerender": "node scripts/prerender.mjs",
-    "build:seo": "node scripts/sync-seo.mjs && ng build && node scripts/prerender.mjs",
+    "build:seo": "node scripts/sync-seo.mjs && ng build && node scripts/prerender.mjs && npm run test:seo",
     "test:seo": "node --test scripts/seo.test.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test"

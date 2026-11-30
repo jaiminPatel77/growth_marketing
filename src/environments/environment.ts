@@ -12,6 +12,7 @@ export const environment = {
   blogCacheTtlMs: 5 * 60 * 1000, // 5 minutes
   bridgeInitTimeoutMs: 12000,
   bridgeRequestTimeoutMs: 18000,
-  allowDevMockFallback: false
+  allowDevMockFallback: false,
+  gaMeasurementId: 'G-QVQ60V6G6L'
 };
 

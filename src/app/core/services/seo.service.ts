@@ -3,6 +3,7 @@ import { DOCUMENT, isPlatformBrowser } from '@angular/common';
 import { Title, Meta } from '@angular/platform-browser';
 import { BlogPost } from '../models/blog.model';
 import { resolveBlogImageCandidates } from '../utils/blog-content.utils';
+import { AnalyticsService } from './analytics.service';
 
 export const SITE_ORIGIN = 'https://growthmarketingservice.com';
 export const SITE_NAME = 'Growth Marketing Agency';
@@ -24,6 +25,7 @@ export class SeoService {
   private readonly title = inject(Title);
   private readonly meta = inject(Meta);
   private readonly document = inject(DOCUMENT);
+  private readonly analytics = inject(AnalyticsService, { optional: true });
   private readonly isBrowser: boolean;
 
   constructor(@Inject(PLATFORM_ID) platformId: object) {
@@ -67,6 +69,8 @@ export class SeoService {
       if(type !== 'article') {
       this.clearBlogPostingSchema();
     }
+
+    this.analytics?.trackPageView(opts.path ?? '/', opts.title);
   }
 
   /**

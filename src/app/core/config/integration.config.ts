@@ -12,6 +12,8 @@ export interface IntegrationConfig {
   bridgeRequestTimeoutMs: number;
   /** Explicitly allows local sample blog preview ONLY in development when URL is unconfigured. */
   allowDevMockFallback: boolean;
+  /** Google Analytics 4 Measurement ID (configured in production builds only). */
+  gaMeasurementId?: string;
 }
 
 export const INTEGRATION_CONFIG = new InjectionToken<IntegrationConfig>('INTEGRATION_CONFIG', {
@@ -21,7 +23,8 @@ export const INTEGRATION_CONFIG = new InjectionToken<IntegrationConfig>('INTEGRA
     blogCacheTtlMs: environment.blogCacheTtlMs,
     bridgeInitTimeoutMs: environment.bridgeInitTimeoutMs,
     bridgeRequestTimeoutMs: environment.bridgeRequestTimeoutMs,
-    allowDevMockFallback: environment.allowDevMockFallback
+    allowDevMockFallback: environment.allowDevMockFallback,
+    gaMeasurementId: environment.gaMeasurementId
   })
 });
 

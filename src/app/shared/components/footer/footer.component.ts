@@ -2,10 +2,12 @@ import {
   Component,
   Inject,
   PLATFORM_ID,
+  inject,
   ChangeDetectionStrategy
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { AnalyticsService } from '../../../core/services/analytics.service';
 
 @Component({
   selector: 'app-footer',
@@ -17,10 +19,15 @@ import { RouterLink } from '@angular/router';
 })
 export class FooterComponent {
   readonly currentYear: number = new Date().getFullYear();
+  private readonly analytics = inject(AnalyticsService, { optional: true });
   private readonly isBrowser: boolean;
 
   constructor(@Inject(PLATFORM_ID) platformId: object) {
     this.isBrowser = isPlatformBrowser(platformId);
+  }
+
+  openAnalyticsPreferences(): void {
+    this.analytics?.openConsentPreferences();
   }
 
   scrollToTop(): void {

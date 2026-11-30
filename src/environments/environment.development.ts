@@ -12,5 +12,7 @@ export const environment = {
   blogCacheTtlMs: 5 * 60 * 1000, // 5 minutes
   bridgeInitTimeoutMs: 12000,
   bridgeRequestTimeoutMs: 18000,
-  allowDevMockFallback: true
+  allowDevMockFallback: true,
+  /** Left empty in local development to prevent polluting GA4 production data. */
+  gaMeasurementId: ''
 };

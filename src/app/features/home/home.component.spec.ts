@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { HomeComponent } from './home.component';
 import { EnquiryService } from '../../core/services/enquiry.service';
 import { BlogService } from '../../core/services/blog.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { signal } from '@angular/core';
 
 describe('HomeComponent', () => {
@@ -10,11 +11,19 @@ describe('HomeComponent', () => {
     submitEnquiry: ReturnType<typeof vi.fn>;
     isBackendConfigured: ReturnType<typeof vi.fn>;
   };
+  let analyticsSpy: {
+    trackPageView: ReturnType<typeof vi.fn>;
+    trackGenerateLead: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
     enquirySpy = {
       submitEnquiry: vi.fn(),
       isBackendConfigured: vi.fn(() => true)
+    };
+    analyticsSpy = {
+      trackPageView: vi.fn(),
+      trackGenerateLead: vi.fn()
     };
 
     const mockBlogService = {
@@ -49,7 +58,8 @@ describe('HomeComponent', () => {
       providers: [
         provideRouter([]),
         { provide: EnquiryService, useValue: enquirySpy },
-        { provide: BlogService, useValue: mockBlogService }
+        { provide: BlogService, useValue: mockBlogService },
+        { provide: AnalyticsService, useValue: analyticsSpy }
       ]
     }).compileComponents();
   });
@@ -105,6 +115,8 @@ describe('HomeComponent', () => {
     expect(comp.inquiryForm.value.name).toBe('');
     expect(comp.inquiryForm.value.phone).toBe('');
     expect(comp.inquiryForm.value.service).toBe('');
+    expect(analyticsSpy.trackGenerateLead).toHaveBeenCalledTimes(1);
+    expect(analyticsSpy.trackGenerateLead).toHaveBeenCalledWith('Meta Ads');
   }, 15000);
 
   it('keeps entered values and shows error when submission fails', async () => {
@@ -130,5 +142,6 @@ describe('HomeComponent', () => {
     expect(comp.submitFeedback()).toContain('Could not reach Google Sheets');
     expect(comp.inquiryForm.value.name).toBe('Vrund Sharma');
     expect(comp.inquiryForm.value.message).toBe('Keep this message');
+    expect(analyticsSpy.trackGenerateLead).not.toHaveBeenCalled();
   }, 15000);
 });

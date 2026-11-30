@@ -22,6 +22,7 @@ import { BlogService } from '../../core/services/blog.service';
 import { EnquiryService } from '../../core/services/enquiry.service';
 import { ToastService } from '../../core/services/toast.service';
 import { SeoService } from '../../core/services/seo.service';
+import { AnalyticsService } from '../../core/services/analytics.service';
 import { BlogPost } from '../../core/models/blog.model';
 import {
   ALLOWED_ENQUIRY_SERVICES,
@@ -51,6 +52,7 @@ export class HomeComponent implements OnInit, OnDestroy {
   private readonly enquiryService = inject(EnquiryService);
   private readonly toastService = inject(ToastService);
   private readonly seoService = inject(SeoService);
+  private readonly analyticsService = inject(AnalyticsService);
   private readonly elementRef = inject(ElementRef);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly isBrowser: boolean;
@@ -195,6 +197,7 @@ export class HomeComponent implements OnInit, OnDestroy {
       });
 
       if (result.ok) {
+        const selectedService = String(raw.service ?? '').trim();
         this.submitStatus.set('success');
         this.submittedEnquiryId.set(result.enquiryId ?? '');
         this.submitFeedback.set(result.message);
@@ -207,6 +210,7 @@ export class HomeComponent implements OnInit, OnDestroy {
           message: '',
           website: ''
         });
+        this.analyticsService.trackGenerateLead(selectedService);
         this.toastService.show(result.message);
       } else {
         this.submitStatus.set('error');

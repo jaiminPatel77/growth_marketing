@@ -55,6 +55,10 @@
   animation: logoFadeIn 0.35s ease-out;
 }
 
+.loading-card.from-boot-cover {
+  animation: none;
+}
+
 .intro-brand-logo {
   width: min(180px, 50vw);
   height: auto;

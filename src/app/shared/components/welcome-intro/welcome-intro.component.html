@@ -4,7 +4,7 @@
   <!-- Branded Initial Loading Surface: Uses matching gray background to prevent white flash -->
   @if (!isVideoReady()) {
   <div class="loading-surface">
-    <div class="loading-card">
+    <div class="loading-card" [class.from-boot-cover]="handedOffFromBootCover()">
       <img src="assets/images/growth-logo.png" alt="Growth Marketing Agency" class="intro-brand-logo" width="170"
         height="64" />
     </div>

@@ -31,6 +31,7 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly isActive = signal<boolean>(false);
   readonly isVideoReady = signal<boolean>(false);
   readonly isFadingOut = signal<boolean>(false);
+  readonly handedOffFromBootCover = signal<boolean>(false);
 
   // Audio state tracking
   readonly isAudible = signal<boolean>(false);
@@ -64,6 +65,7 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadTimeoutId: any = null;
   private maxDurationTimeoutId: any = null;
   private fadeTimeoutId: any = null;
+  private handoffFrameId: number | null = null;
   private hasFinished = false;
   private autoplayAttemptStarted = false;
 
@@ -76,9 +78,20 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
       return;
     }
 
-    if (this.shouldBypassForCrawlerOrPrerender()) {
+    const win = window as unknown as Record<string, unknown>;
+    win['__gmsAppReady'] = true;
+
+    const hasBootCover =
+      typeof document !== 'undefined' &&
+      document.documentElement?.classList.contains('gms-booting');
+    if (hasBootCover) {
+      this.handedOffFromBootCover.set(true);
+    }
+
+    if (this.shouldBypassForCrawlerOrPrerender() || win['__gmsBootFallbackTriggered'] === true) {
       this.welcomeIntroService.markPlayed();
       this.isActive.set(false);
+      this.releasePreAngularBootCover(true);
       return;
     }
 
@@ -95,6 +108,7 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
       const hasMatchMedia = typeof window !== 'undefined' && typeof window.matchMedia === 'function';
       if (hasMatchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         this.finishIntro(true);
+        this.releasePreAngularBootCover(true);
         return;
       }
 
@@ -112,14 +126,21 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
           this.finishIntro();
         }
       }, 14000);
+    } else {
+      this.releasePreAngularBootCover(true);
     }
   }
 
   ngAfterViewInit(): void {
-    if (!this.isBrowser || !this.isActive()) return;
-    const video = this.primaryVideoRef?.nativeElement;
-    if (video && video.readyState >= 2) {
-      this.startAutoplayFlow();
+    if (!this.isBrowser) return;
+    if (this.isActive()) {
+      this.scheduleBootCoverHandoff();
+      const video = this.primaryVideoRef?.nativeElement;
+      if (video && video.readyState >= 2) {
+        this.startAutoplayFlow();
+      }
+    } else {
+      this.releasePreAngularBootCover(true);
     }
   }
 
@@ -259,6 +280,37 @@ export class WelcomeIntroComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.fadeTimeoutId) {
       clearTimeout(this.fadeTimeoutId);
       this.fadeTimeoutId = null;
+    }
+    if (this.handoffFrameId !== null && typeof cancelAnimationFrame === 'function') {
+      cancelAnimationFrame(this.handoffFrameId);
+      this.handoffFrameId = null;
+    }
+  }
+
+  private scheduleBootCoverHandoff(): void {
+    if (typeof requestAnimationFrame !== 'function') {
+      this.releasePreAngularBootCover(true);
+      return;
+    }
+    // Wait two painted frames so .welcome-intro-overlay (z-index: 99999) covers #gms-boot-cover seamlessly.
+    this.handoffFrameId = requestAnimationFrame(() => {
+      this.handoffFrameId = requestAnimationFrame(() => {
+        this.handoffFrameId = null;
+        this.releasePreAngularBootCover(true);
+      });
+    });
+  }
+
+  private releasePreAngularBootCover(immediate: boolean): void {
+    if (!this.isBrowser || typeof window === 'undefined') {
+      return;
+    }
+    const releaseFn = (window as unknown as Record<string, unknown>)['__gmsReleaseBootCover'];
+    if (typeof releaseFn === 'function') {
+      (releaseFn as (imm?: boolean) => void)(immediate);
+    } else if (typeof document !== 'undefined') {
+      document.documentElement?.classList.remove('gms-booting');
+      document.getElementById('gms-boot-cover')?.remove();
     }
   }
 

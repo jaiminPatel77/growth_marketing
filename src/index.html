@@ -27,6 +27,102 @@
   <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+  <link rel="preload" as="image" href="assets/images/growth-logo.png" fetchpriority="high">
+  <style id="gms-boot-style">
+    #gms-boot-cover {
+      display: none;
+    }
+    html.gms-booting,
+    html.gms-booting body {
+      overflow: hidden !important;
+      margin: 0;
+      background-color: #555c65;
+    }
+    html.gms-booting #gms-boot-cover {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      height: 100dvh;
+      z-index: 99998;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+      box-sizing: border-box;
+      background-color: #555c65;
+      background: linear-gradient(180deg, #474c53 0%, #585f68 45%, #646a75 80%, #6c707c 100%);
+      opacity: 1;
+      visibility: visible;
+      transition: opacity 250ms ease-out, visibility 250ms ease-out;
+    }
+    html.gms-booting #gms-boot-cover.is-leaving {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .gms-boot-card {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 20px;
+      padding: 16px 28px;
+      margin-bottom: 33px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+    }
+    .gms-boot-logo {
+      width: min(180px, 50vw);
+      height: auto;
+      object-fit: contain;
+      display: block;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #gms-boot-cover {
+        display: none !important;
+      }
+    }
+  </style>
+  <noscript><style>#gms-boot-cover{display:none!important;}</style></noscript>
+  <script>
+    (function () {
+      try {
+        var docEl = document.documentElement;
+        var isPrerender = window.__GMS_PRERENDER__ === true;
+        var ua = (navigator && navigator.userAgent) || '';
+        var isBot = /googlebot|adsbot-google|mediapartners-google|google-inspectiontool|bingbot|slurp|duckduckbot|baiduspider|yandexbot|applebot|facebookexternalhit|linkedinbot|twitterbot|whatsapp|chrome-lighthouse|pagespeed/i.test(ua);
+        var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (isPrerender || isBot || reducedMotion) {
+          return;
+        }
+        docEl.classList.add('gms-booting');
+        var cleaned = false;
+        window.__gmsReleaseBootCover = function (immediate) {
+          if (cleaned) return;
+          cleaned = true;
+          if (window.__gmsBootFallbackTimer) {
+            clearTimeout(window.__gmsBootFallbackTimer);
+            window.__gmsBootFallbackTimer = null;
+          }
+          var cover = document.getElementById('gms-boot-cover');
+          docEl.classList.remove('gms-booting');
+          if (!cover || !cover.parentNode) return;
+          if (immediate) {
+            cover.parentNode.removeChild(cover);
+            return;
+          }
+          cover.classList.add('is-leaving');
+          setTimeout(function () {
+            if (cover && cover.parentNode) cover.parentNode.removeChild(cover);
+          }, 280);
+        };
+        window.__gmsBootFallbackTimer = setTimeout(function () {
+          if (window.__gmsAppReady !== true) {
+            window.__gmsBootFallbackTriggered = true;
+            if (window.__gmsReleaseBootCover) window.__gmsReleaseBootCover(false);
+          }
+        }, 10000);
+      } catch (_) {}
+    })();
+  </script>
 </head>
 
 <body>
@@ -123,6 +219,11 @@
     </symbol>
   </svg>
   <a class="skip-link" href="#main">Skip to main content</a>
+  <div id="gms-boot-cover" aria-hidden="true">
+    <div class="gms-boot-card">
+      <img src="assets/images/growth-logo.png" alt="Growth Marketing Agency" class="gms-boot-logo" width="170" height="64" fetchpriority="high" />
+    </div>
+  </div>
   <app-root></app-root>
 </body>
 

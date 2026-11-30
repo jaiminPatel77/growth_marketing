@@ -215,3 +215,28 @@ test('runPrerender and verifyPrerenderedDist enforce complete static HTML and fa
   }
 });
 
+test('src/index.html pre-Angular boot cover preserves prerendered SEO HTML and non-JS/crawler accessibility', () => {
+  const indexHtmlPath = path.join(process.cwd(), 'src', 'index.html');
+  const rawIndex = fs.readFileSync(indexHtmlPath, 'utf8');
+  assert.ok(rawIndex.includes('id="gms-boot-cover"'));
+  assert.ok(rawIndex.includes('<noscript><style>#gms-boot-cover{display:none!important;}</style></noscript>'));
+  assert.ok(rawIndex.includes('prefers-reduced-motion: reduce'));
+  assert.ok(rawIndex.includes('googlebot'));
+
+  const posts = [
+    {
+      slug: 'website-2026',
+      title: 'Website Strategy 2026',
+      excerpt: 'Build trust online.',
+      content: 'Full crawlable article text preserved inside app-root.',
+      status: 'Published'
+    }
+  ];
+
+  const prerendered = renderStaticHtmlFallback(rawIndex, '/blog/website-2026', posts);
+  assert.ok(prerendered.includes('id="gms-boot-cover"'));
+  assert.ok(prerendered.includes('<app-root><header>'));
+  assert.ok(prerendered.includes('<h1>Website Strategy 2026</h1>'));
+  assert.ok(prerendered.includes('Full crawlable article text preserved inside app-root.'));
+});
+

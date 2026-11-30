@@ -32,6 +32,7 @@ export const ANALYTICS_RUNTIME_OVERRIDES = new InjectionToken<AnalyticsRuntimeOv
 );
 
 const CONSENT_STORAGE_KEY = 'gms_analytics_consent_v1';
+const DEBUG_SESSION_STORAGE_KEY = 'gms_ga_debug_session_v1';
 const GTAG_SCRIPT_SELECTOR = 'script[data-gms-ga4="true"], script[src*="googletagmanager.com/gtag/js"]';
 const ALLOWED_PRODUCTION_HOSTS = new Set([
   'growthmarketingservice.com',
@@ -217,7 +218,8 @@ export class AnalyticsService {
     this.sendGtagCommand('event', 'page_view', {
       page_path: cleanPath,
       page_title: cleanTitle,
-      page_location: `${SITE_ORIGIN}${cleanPath}`
+      page_location: `${SITE_ORIGIN}${cleanPath}`,
+      ...(this.isExplicitDebugMode() ? { debug_mode: true } : {})
     });
   }
 
@@ -311,11 +313,29 @@ export class AnalyticsService {
     const search =
       this.runtimeOverrides?.search ??
       (typeof window !== 'undefined' ? window.location.search : '');
-    if (!search) {
+
+    if (search) {
+      const params = new URLSearchParams(search);
+      const paramValue = params.get('ga_debug');
+      if (paramValue === '1' || paramValue === 'true') {
+        if (this.runtimeOverrides?.search === undefined) {
+          this.writeSessionDebugFlag(true);
+        }
+        return true;
+      }
+      if (paramValue === '0' || paramValue === 'false') {
+        if (this.runtimeOverrides?.search === undefined) {
+          this.writeSessionDebugFlag(false);
+        }
+        return false;
+      }
+    }
+
+    if (this.runtimeOverrides?.search !== undefined) {
       return false;
     }
-    const params = new URLSearchParams(search);
-    return params.get('ga_debug') === '1' || params.get('ga_debug') === 'true';
+
+    return this.readSessionDebugFlag();
   }
 
   private isPrerenderEnvironment(): boolean {
@@ -347,12 +367,16 @@ export class AnalyticsService {
     this.ensureGtagStub();
 
     if (!this._isGtagLoaded()) {
+      const debugMode = this.isExplicitDebugMode();
       this.injectGtagScriptIfMissing(measurementId);
       this.sendGtagCommand('js', new Date());
+      if (debugMode) {
+        this.sendGtagCommand('set', { debug_mode: true });
+      }
       this.sendGtagCommand('config', measurementId, {
         send_page_view: false,
         anonymize_ip: true,
-        ...(this.isExplicitDebugMode()
+        ...(debugMode
           ? { debug_mode: true, traffic_type: 'internal' }
           : {})
       });
@@ -404,7 +428,10 @@ export class AnalyticsService {
     if (!this.isAnalyticsActive()) {
       return;
     }
-    this.sendGtagCommand('event', eventName, params);
+    this.sendGtagCommand('event', eventName, {
+      ...params,
+      ...(this.isExplicitDebugMode() ? { debug_mode: true } : {})
+    });
   }
 
   private subscribeToRouterEvents(): void {
@@ -522,6 +549,32 @@ export class AnalyticsService {
       localStorage.setItem(CONSENT_STORAGE_KEY, state);
     } catch {
       // Ignore storage quota or private browsing errors.
+    }
+  }
+
+  private readSessionDebugFlag(): boolean {
+    if (!this.isBrowser || typeof sessionStorage === 'undefined') {
+      return false;
+    }
+    try {
+      return sessionStorage.getItem(DEBUG_SESSION_STORAGE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
+  private writeSessionDebugFlag(enabled: boolean): void {
+    if (!this.isBrowser || typeof sessionStorage === 'undefined') {
+      return;
+    }
+    try {
+      if (enabled) {
+        sessionStorage.setItem(DEBUG_SESSION_STORAGE_KEY, '1');
+      } else {
+        sessionStorage.removeItem(DEBUG_SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing modes.
     }
   }
 

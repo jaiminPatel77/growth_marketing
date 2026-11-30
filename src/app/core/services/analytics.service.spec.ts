@@ -15,6 +15,7 @@ describe('AnalyticsService', () => {
 
   function setup(overrides: AnalyticsRuntimeOverrides = {}, measurementId = 'G-QVQ60V6G6L'): void {
     localStorage.clear();
+    sessionStorage.clear();
     calls = [];
     const win = window as unknown as {
       dataLayer?: unknown[];
@@ -56,6 +57,7 @@ describe('AnalyticsService', () => {
   afterEach(() => {
     TestBed.resetTestingModule();
     localStorage.clear();
+    sessionStorage.clear();
     const win = window as unknown as { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
     delete win.dataLayer;
     delete win.gtag;
@@ -227,6 +229,56 @@ describe('AnalyticsService', () => {
     service.trackPageView('/services', 'Services');
     service.trackGenerateLead('Meta Ads');
     expect(calls.filter(c => c[0] === 'event').length).toBe(0);
+  });
+
+  it('attaches debug_mode: true on Preview QA page_view/events and persists session debug mode cleanly', () => {
+    setup({
+      hostname: 'growth-marketing-git-ga4-analytics-review.vercel.app',
+      search: '?ga_debug=1',
+      isProduction: true,
+      isWebDriver: false,
+      isPrerender: false
+    });
+
+    service.acceptConsent();
+    expect(service.isAnalyticsActive()).toBe(true);
+    expect(calls.some(c => c[0] === 'set' && (c[1] as Record<string, unknown>)['debug_mode'] === true)).toBe(true);
+
+    service.trackPageView('/services', 'Digital Marketing & Website Services | Growth Marketing Agency');
+    const pvCall = calls.find(
+      c => c[0] === 'event' && c[1] === 'page_view' && (c[2] as Record<string, unknown>)['page_path'] === '/services'
+    );
+    expect(pvCall).toBeTruthy();
+    expect(pvCall?.[2]).toEqual({
+      page_path: '/services',
+      page_title: 'Digital Marketing & Website Services | Growth Marketing Agency',
+      page_location: 'https://growthmarketingservice.com/services',
+      debug_mode: true
+    });
+
+    service.trackGenerateLead('Meta Ads');
+    const leadCall = calls.find(c => c[0] === 'event' && c[1] === 'generate_lead');
+    expect((leadCall?.[2] as Record<string, unknown>)['debug_mode']).toBe(true);
+
+    // Simulate navigating in the same browser tab after ?ga_debug=1 started the QA session
+    TestBed.resetTestingModule();
+    setup({
+      hostname: 'growth-marketing-git-ga4-analytics-review.vercel.app',
+      isProduction: true,
+      isWebDriver: false,
+      isPrerender: false
+    });
+    sessionStorage.setItem('gms_ga_debug_session_v1', '1');
+    service.acceptConsent();
+    service.trackPageView('/blog/why-every-business-needs-professional-company-website-2026', 'Website Strategy');
+    const blogPv = calls.find(
+      c =>
+        c[0] === 'event' &&
+        c[1] === 'page_view' &&
+        (c[2] as Record<string, unknown>)['page_path'] === '/blog/why-every-business-needs-professional-company-website-2026'
+    );
+    expect(blogPv).toBeTruthy();
+    expect((blogPv?.[2] as Record<string, unknown>)['debug_mode']).toBe(true);
   });
 });
 
